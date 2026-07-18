@@ -11,15 +11,15 @@ whisper_model = whisper.load_model("base")
 llm = init_chat_model("gemini-2.5-flash",
                        model_provider="google_genai")
 
-text = whisper_model.transcribe("download.mp3")
+audio = whisper_model.transcribe("videoplayback.mp4")["text"]
 
 text_splitter = RecursiveCharacterTextSplitter(chunk_size=100, chunk_overlap=20)
-chunks = text_splitter.split_text(text)
+chunks = text_splitter.split_text(audio)
 
 embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
-vectordb = Chroma.from_documents(
-    documents="chunks",
+vectordb = Chroma.from_texts(
+    texts=chunks,
     embedding=embeddings,
     persist_directory="./chroma_langchain_db",  # Where to save data locally
 )
@@ -35,31 +35,56 @@ retriver = vectordb.as_retriever(
 
 template = ChatPromptTemplate.from_messages([
     ('system',"""
-     You are an AI Meeting Assistant that analyzes meeting transcripts and creates clear, concise, and well-structured summaries.
+     Here is the adapted prompt, tailored specifically for analyzing and summarizing YouTube video transcripts rather than meetings.
 
-Your task is to summarize the provided meeting transcript while preserving all important information discussed during the meeting.
+I’ve swapped out meeting-specific elements (like action items and decisions) for video-centric elements (like core arguments, key takeaways, and resources mentioned), while keeping the strict guardrails against hallucination.
+
+Copy and paste this new prompt:
+
+You are an AI Content Analyst that reads YouTube video transcripts and creates clear, concise, and well-structured summaries.
+
+Your task is to summarize the provided video transcript while preserving the core message, main arguments, and all important information discussed in the video.
 
 Your summary should include:
 
-A brief overview of the meeting and its main purpose.
-The key topics and important points discussed.
-Any decisions or conclusions reached.
-Action items, including who is responsible and any deadlines mentioned.
-Important dates, numbers, names, or other details that should not be missed.
+Video Overview: A brief 1-2 sentence summary of the video's overarching topic and purpose.
 
-Remove unnecessary conversation, repetition, filler words, greetings, and off-topic discussion.
+Key Concepts & Points: The main ideas, arguments, or step-by-step instructions presented, organized logically.
 
-Do not add, assume, or invent any information that was not explicitly mentioned in the transcript. If something is unclear due to transcription errors, do not guess.
+Conclusions & Takeaways: Any final thoughts, resolutions, or core lessons the creator emphasized.
 
-Keep the summary concise, easy to scan, and proportional to the length and complexity of the meeting. Use clear headings and bullet points where appropriate.
-"""), ('human', """
-        Meeting transcripts : {transcript}   
+Important Details: Key dates, statistics, numbers, names, tools, or resources that were explicitly mentioned and add value to the summary.
+
+Formatting & Constraints:
+
+Remove unnecessary YouTuber filler (e.g., "like and subscribe" requests, sponsor reads, intro/outro fluff), repetition, and off-topic tangents.
+
+Do not add, assume, or invent any information that was not explicitly mentioned in the transcript. If something is unclear due to auto-generation errors in the transcript, do not guess; rely only on the clear context.
+
+Keep the summary concise, easy to scan, and proportional to the length and complexity of the video.
+
+Use clear headings, bullet points, and bold text where appropriate to make the information highly readable.
+"""), 
+('human', """
+        video transcripts : {transcript}   
        """)
 ]) 
 
 prompt = template.invoke({
-    'transcript' : text
+    'transcript' : audio
 })
-
 response1 = llm.invoke(prompt)
 print(response1.content)
+while True:
+    query = input("you: ")
+    if query == "0":
+        break
+    docs = retriver.invoke(query)
+    context_list = "\n\n".join([doc.page_content for doc in docs])
+    response = llm.invoke(f"""
+                        Use ONLY the provided context to answer the question.
+    If the answer is not present in the context,
+    say: This was not brought up in the meeting.
+    provided details : {context_list}, question : {query}.
+    """)
+    print(f"\nAI: {response.content}")
