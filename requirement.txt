@@ -10,3 +10,8 @@ chromadb
 langchain-chroma
 langchain-google-genai
 langchain-google-vertexai
+Flask 
+Flask-WTF 
+WTForms 
+yt-dlp
+markdown

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VidQuery — Chat With Any Video</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #E2E8F0;
+      --bg-surface: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --text-light: #94A3B8;
+      --primary: #7C5CFF;
+      --primary-hover: #6045DF;
+      --primary-light: #F3F0FF;
+      --border-color: #E2E8F0;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    button, input { font-family: inherit; }
+    button, .cursor-pointer { cursor: pointer; }
+    a { color: inherit; text-decoration: none; transition: var(--transition); }
+
+    /* Grid Background */
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      z-index: -3;
+      background-image: 
+        linear-gradient(to right, #CBD5E1 1px, transparent 1px),
+        linear-gradient(to bottom, #CBD5E1 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.6;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 80%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 80%);
+    }
+
+    .container { width: min(1200px, 92%); margin: auto; }
+
+    .gradient-text {
+      background: linear-gradient(135deg, var(--primary), #0ea5e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .navbar {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      display: grid; place-items: center;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #4b35d1);
+      color: white;
+      box-shadow: 0 4px 12px rgba(124, 92, 255, 0.25);
+    }
+
+    .nav-links { display: flex; gap: 32px; font-size: 14px; font-weight: 500; color: var(--text-muted); }
+    .nav-links a:hover { color: var(--primary); }
+
+    .nav-button {
+      padding: 10px 20px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-button:hover { background: var(--bg-base); border-color: #CBD5E1; }
+
+    /* Hero */
+    .hero { min-height: 600px; display: flex; align-items: center; padding: 100px 0 60px; text-align: center; position: relative; }
+    
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--primary-light);
+      border: 1px solid rgba(124, 92, 255, 0.2);
+      color: var(--primary);
+      font-size: 13px; font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      max-width: 900px; margin: auto;
+      font-size: clamp(48px, 6vw, 76px);
+      line-height: 1.05; letter-spacing: -2px; font-weight: 800;
+    }
+
+    .hero p {
+      max-width: 600px; margin: 24px auto 36px;
+      color: var(--text-muted); font-size: 18px;
+    }
+
+    .hero-buttons { display: flex; justify-content: center; gap: 16px; }
+
+    .primary-button {
+      padding: 14px 28px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: white; font-size: 15px; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(124, 92, 255, 0.3);
+      transition: var(--transition);
+    }
+    .primary-button:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124, 92, 255, 0.4); }
+
+    /* Workspace Form */
+    .workspace-section { padding: 40px 0 100px; }
+    .workspace {
+      max-width: 900px; margin: auto;
+      background: var(--bg-surface);
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .workspace-header {
+      height: 50px; display: flex; align-items: center; padding: 0 20px;
+      background: #F8FAFC; border-bottom: 1px solid var(--border-color);
+    }
+
+    .window-dots { display: flex; gap: 8px; }
+    .window-dot { width: 10px; height: 10px; border-radius: 50%; background: #CBD5E1; }
+    .window-dot:nth-child(1) { background: #FF5F56; }
+    .window-dot:nth-child(2) { background: #FFBD2E; }
+    .window-dot:nth-child(3) { background: #27C93F; }
+
+    .upload-side { padding: 50px; text-align: center; }
+    
+    .url-input {
+      width: 100%; padding: 16px 20px; font-size: 16px;
+      border: 2px solid var(--border-color); border-radius: 12px;
+      background: var(--bg-base); color: var(--text-main);
+      outline: none; transition: var(--transition);
+      margin: 24px 0 16px;
+    }
+    .url-input:focus { border-color: var(--primary); background: var(--bg-surface); box-shadow: 0 0 0 4px var(--primary-light); }
+
+    /* Results */
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: 500px; }
+    .summary-side { padding: 30px; border-right: 1px solid var(--border-color); overflow-y: auto; max-height: 600px; }
+    .chat-side { display: flex; flex-direction: column; background: var(--bg-base); }
+    
+    .content-box { line-height: 1.7; color: var(--text-muted); }
+    .content-box h1, .content-box h2, .content-box h3 { color: var(--text-main); margin: 1.5rem 0 1rem; font-weight: 700; }
+    .content-box ul { padding-left: 1.5rem; margin-bottom: 1rem; }
+
+    .chat-header { padding: 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); font-weight: 600; }
+    #chat-history { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; max-height: 500px; }
+    
+    .message { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 14px; }
+    .message.user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 4px; }
+    .message.ai { align-self: flex-start; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-main); border-bottom-left-radius: 4px; }
+    
+    .chat-input-area { padding: 16px 20px; background: var(--bg-surface); border-top: 1px solid var(--border-color); display: flex; gap: 12px; }
+    .chat-btn { background: var(--primary); color: white; border: none; padding: 0 20px; border-radius: 10px; font-weight: 600; }
+    .chat-btn:hover { background: var(--primary-hover); }
+
+    /* Features */
+    .section-label {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: var(--bg-surface); border: 1px solid var(--border-color);
+      font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 16px;
+    }
+    .section-title { font-size: clamp(28px, 4vw, 40px); letter-spacing: -1px; font-weight: 800; margin-bottom: 16px; }
+    .section-subtitle { color: var(--text-muted); font-size: 18px; max-width: 600px; margin: 0 auto 50px; }
+
+    .features-section, .how-section, .tech-section { padding: 100px 0; text-align: center; }
+    
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; text-align: left; }
+    .feature-card {
+      padding: 32px; border-radius: 20px; background: var(--bg-surface);
+      border: 1px solid var(--border-color); transition: var(--transition);
+      box-shadow: var(--shadow-sm);
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: #CBD5E1; }
+    .feature-icon {
+      width: 48px; height: 48px; display: grid; place-items: center;
+      border-radius: 12px; background: var(--primary-light); color: var(--primary);
+      margin-bottom: 20px;
+    }
+    
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; text-align: left; }
+    .step { padding: 24px; }
+    .step-number {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--primary);
+      color: var(--primary); font-weight: 700; font-size: 14px; margin-bottom: 16px;
+    }
+
+    /* Tech */
+    .tech-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+    .tech-pill {
+      padding: 10px 20px; border-radius: 999px; background: var(--bg-surface);
+      border: 1px solid var(--border-color); color: var(--text-muted); font-weight: 500; font-size: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Footer */
+    footer { padding: 40px 0; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-light); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  {% if not summary %}
+  <div class="grid-bg"></div>
+  {% endif %}
+
+  <!-- NAVBAR -->
+  <nav>
+    <div class="container navbar">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        </div>
+        VidQuery
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+      </div>
+      <a href="#workspace" class="nav-button">Try VidQuery</a>
+    </div>
+  </nav>
+
+  {% if not summary %}
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <div class="badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        AI-Powered Video Intelligence
+      </div>
+      <h1>Don't just watch.<br><span class="gradient-text">Understand everything.</span></h1>
+      <p>Turn long-form YouTube videos into searchable knowledge. VidQuery transcribes, summarizes, and lets you chat with any video using AI.</p>
+      <div class="hero-buttons">
+        <a href="#workspace"><button class="primary-button">Analyze a video →</button></a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- WORKSPACE -->
+  <section class="workspace-section" id="workspace">
+    <div class="container">
+      <div class="workspace">
+        <div class="workspace-header">
+          <div class="window-dots">
+            <div class="window-dot"></div><div class="window-dot"></div><div class="window-dot"></div>
+          </div>
+        </div>
+
+        {% if summary %}
+        <!-- RESULTS VIEW -->
+        <div class="results-grid">
+          <div class="summary-side content-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h2 style="margin:0; color: var(--primary);">Video Summary</h2>
+              <a href="/" style="font-size: 13px; font-weight: 600; padding: 6px 12px; background: var(--bg-base); border-radius: 6px; border: 1px solid var(--border-color);">← New Video</a>
+            </div>
+            {{ summary | safe }}
+          </div>
+          <div class="chat-side">
+            <div class="chat-header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+              Ask questions
+            </div>
+            <div id="chat-history">
+              <div class="message ai">I've analyzed the video! Ask me anything about it.</div>
+            </div>
+            <form class="chat-input-area" id="chat-form">
+              <input type="text" id="query-input" class="url-input" style="margin: 0; padding: 12px 16px; border-radius: 8px;" placeholder="Ask a question..." required autocomplete="off">
+              <button type="submit" class="chat-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+        <script>
+            document.getElementById('chat-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const input = document.getElementById('query-input');
+                const query = input.value;
+                const history = document.getElementById('chat-history');
+                
+                history.innerHTML += `<div class="message user">${query}</div>`;
+                input.value = '';
+                
+                const loadingId = 'loading-' + Date.now();
+                history.innerHTML += `<div class="message ai" id="${loadingId}">
+                  <span style="display:inline-block; animation: pulse 1.5s infinite;">Thinking...</span>
+                </div>`;
+                history.scrollTop = history.scrollHeight;
+                
+                const formData = new FormData();
+                formData.append('query', query);
+                
+                const response = await fetch('/chat', { method: 'POST', body: formData });
+                const resultHtml = await response.text();
+                
+                document.getElementById(loadingId).innerHTML = resultHtml;
+                history.scrollTop = history.scrollHeight;
+            });
+        </script>
+        {% else %}
+        <!-- UPLOAD VIEW -->
+        <div class="upload-side">
+          <h2 style="margin-bottom: 8px; font-weight: 700;">Analyze a YouTube Video</h2>
+          <p style="color: var(--text-muted); margin-bottom: 24px;">Paste any YouTube link below to generate a summary and chat with it.</p>
+          
+          <form method="POST">
+            {{ form.hidden_tag() }}
+            {{ form.File(class="url-input", placeholder="https://www.youtube.com/watch?v=...", autocomplete="off") }}
+            
+            <div id="loading" style="display: none; color: var(--primary); font-weight: 600; margin-bottom: 16px; background: var(--primary-light); padding: 12px; border-radius: 8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 8px; animation: spin 2s linear infinite;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
+              Downloading and analyzing audio... This may take a minute!
+            </div>
+            
+            {{ form.submit(class="primary-button", style="width: 100%;", value="✦ Analyze Video", onclick="document.getElementById('loading').style.display='block'") }}
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if not summary %}
+  <!-- FEATURES -->
+  <section class="features-section" id="features">
+    <div class="container">
+      <div class="section-label">Features</div>
+      <h2 class="section-title">From video to <span class="gradient-text">knowledge</span></h2>
+      <p class="section-subtitle">VidQuery combines speech recognition, large language models, and RAG into one intelligent workflow.</p>
+      
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+          </div>
+          <h3>Accurate Transcription</h3>
+          <p>Convert spoken content into searchable text automatically using OpenAI Whisper.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+          </div>
+          <h3>AI Summaries</h3>
+          <p>Extract the video's core ideas, key concepts, takeaways, and important details instantly.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          </div>
+          <h3>Chat With Video</h3>
+          <p>Ask natural-language questions and receive context-grounded answers using Vector DBs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section" id="how">
+    <div class="container">
+      <div class="section-label">How it works</div>
+      <h2 class="section-title">Four steps. <span class="gradient-text">Zero wasted time.</span></h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3 style="font-weight: 700; margin-bottom: 8px;">Upload</h3>
+          <p style="color: var(--text-muted);">Paste any YouTube URL for analysis.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3 style="font-weight: 700; margin-bottom: 8px;">Transcribe</h3>
+          <p style="color: var(--text-muted);">Whisper converts spoken audio into text.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3 style="font-weight: 700; margin-bottom: 8px;">Understand</h3>
+          <p style="color: var(--text-muted);">AI summarizes and embeds the chunks.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">4</div>
+          <h3 style="font-weight: 700; margin-bottom: 8px;">Ask</h3>
+          <p style="color: var(--text-muted);">Get answers grounded in the video's content.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH STACK -->
+  <section class="tech-section" id="tech">
+    <div class="container">
+      <div class="section-label">Built with</div>
+      <h2 class="section-title">Powered by modern <span class="gradient-text">AI infrastructure</span></h2>
+      <div class="tech-list">
+        <div class="tech-pill">Python & Flask</div>
+        <div class="tech-pill">OpenAI Whisper</div>
+        <div class="tech-pill">LangChain</div>
+        <div class="tech-pill">Gemini 2.5</div>
+        <div class="tech-pill">HuggingFace Embeddings</div>
+        <div class="tech-pill">ChromaDB</div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      © 2026 VidQuery · Built with Whisper, Gemini, and LangChain.
+    </div>
+  </footer>
+
+  <style>
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  </style>
+</body>
+</html>
